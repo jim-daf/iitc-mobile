@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Build;
@@ -51,7 +52,12 @@ public class IITC_WebView extends WebView {
         mSettings = getSettings();
         mSettings.setJavaScriptEnabled(true);
         mSettings.setDomStorageEnabled(true);
-        mSettings.setAllowFileAccess(true);
+        // The WebView only ever loads https://intel.ingress.com and serves
+        // user plugins through shouldInterceptRequest in IITC_WebViewClient
+        // (via IITC_FileManager). It does not need file:// access, and the
+        // "android" JS bridge attached below would be reachable from a
+        // same-origin file:// page if a stray file URL ever landed here.
+        mSettings.setAllowFileAccess(false);
         mSettings.setGeolocationEnabled(true);
         mSettings.setAppCacheEnabled(true);
         mSettings.setCacheMode(WebSettings.LOAD_DEFAULT);
@@ -59,7 +65,14 @@ public class IITC_WebView extends WebView {
         mSettings.setDatabasePath(getContext().getApplicationInfo().dataDir + "/databases/");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            setWebContentsDebuggingEnabled(true);
+            // Only enable WebView debugging on debuggable builds so the
+            // Intel WebView is not inspectable from chrome://inspect on
+            // release APKs.
+            final boolean debuggable =
+                    (mIitc.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+            if (debuggable) {
+                setWebContentsDebuggingEnabled(true);
+            }
             mJsInterface = new IITC_JSInterfaceKitkat(mIitc);
         } else {
             mJsInterface = new IITC_JSInterface(mIitc);
