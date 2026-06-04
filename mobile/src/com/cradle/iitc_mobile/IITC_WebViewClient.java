@@ -3,6 +3,7 @@ package com.cradle.iitc_mobile;
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.ActivityNotFoundException;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -18,6 +19,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
 import java.util.LinkedList;
@@ -261,7 +263,12 @@ public class IITC_WebViewClient extends WebViewClient {
         final Intent intent = new Intent(Intent.ACTION_VIEW, uri);
         // make new activity independent from iitcm
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        mIitc.startActivity(intent);
+        try {
+            mIitc.startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Log.d("no activity found to handle url: " + url);
+            Toast.makeText(mIitc, "No app found to open " + url, Toast.LENGTH_SHORT).show();
+        }
         return true;
     }
 }
